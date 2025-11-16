@@ -1,37 +1,25 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import type { ExportRequest } from "@shared/schema";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Image upload storage (temporary in-memory storage for uploaded images)
+  saveUploadedImage(imageData: Buffer, filename: string): Promise<string>;
+  getUploadedImage(filename: string): Promise<Buffer | undefined>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private images: Map<string, Buffer>;
 
   constructor() {
-    this.users = new Map();
+    this.images = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async saveUploadedImage(imageData: Buffer, filename: string): Promise<string> {
+    this.images.set(filename, imageData);
+    return `/uploads/${filename}`;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getUploadedImage(filename: string): Promise<Buffer | undefined> {
+    return this.images.get(filename);
   }
 }
 
